@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SevaVoice AI</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">SV</div>
+      <div><b>SevaVoice AI</b><small>Real-time multilingual clinic assistant</small></div>
+    </div>
+    <div class="status"><span id="dot"></span><span id="connection">Disconnected</span></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">GEMINI LIVE · NATIVE AUDIO · HINDI / ENGLISH / HINGLISH</p>
+        <h1>Care conversations,<br><em>without language barriers.</em></h1>
+        <p class="sub">A voice-first clinic assistant that understands, retrieves, books and escalates — while keeping
+          people in control.</p>
+      </div>
+      <div class="live-card">
+        <div class="orb" id="orb">
+          <div></div>
+        </div>
+        <p id="voice-state">Ready to listen</p><button id="start" class="primary">Start voice session</button><button
+          id="stop" class="secondary" disabled>End session</button>
+        <p class="hint">Allow microphone access. Headphones recommended.</p>
+      </div>
+    </section>
+    <section class="grid">
+      <div class="panel conversation">
+        <div class="panel-head">
+          <div>
+            <h2>Live conversation</h2><small>Interrupt naturally — the agent will stop and listen.</small>
+          </div><span class="pill">LIVE TRANSCRIPT</span>
+        </div>
+        <div id="transcript" class="transcript">
+          <div class="empty">Your conversation will appear here.<br><b>Try:</b> “Namaste, kal blood test ke liye
+            appointment chahiye.”</div>
+        </div>
+        <div class="text-fallback"><input id="textInput" placeholder="Optional: type a test message…"><button
+            id="sendText">Send</button></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Action execution</h2><small>Real backend writes · SQLite</small>
+          </div><span class="pill green">AUDIT LOG</span>
+        </div>
+        <div id="actions" class="actions">
+          <div class="empty">Bookings and human handoffs will show here.</div>
+        </div>
+        <div class="latency">
+          <div><small>Last response latency</small><b id="latency">—</b></div>
+          <div><small>Last tool latency</small><b id="toolLatency">—</b></div>
+          <div><small>Voice session</small><b id="sessionTime">00:00</b></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel ops">
+      <div class="panel-head">
+        <div>
+          <h2>Operations overview</h2><small>Demo environment · synthetic clinic data</small>
+        </div><button id="refresh" class="secondary small">Refresh data</button>
+      </div>
+      <div class="stats">
+        <div><small>Appointments booked</small><b id="bookings">0</b></div>
+        <div><small>Human handoffs</small><b id="handoffs">0</b></div>
+        <div><small>Backend actions</small><b id="events">0</b></div>
+        <div><small>Illustrative monthly savings</small><b id="savings">₹0</b></div>
+      </div>
+      <div class="ops-cols">
+        <div>
+          <h3>Recent appointments</h3>
+          <div id="bookingList" class="data-list">No bookings yet.</div>
+        </div>
+        <div>
+          <h3>Human review queue</h3>
+          <div id="handoffList" class="data-list">No handoffs yet.</div>
+        </div>
+      </div>
+    </section>
+    <section class="footer-note"><b>Human-in-the-loop by design.</b> The agent handles administrative tasks. Medical
+      advice, emergencies, sensitive complaints and uncertainty are routed to a human. No real patient data should be
+      used in this demo.</section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
