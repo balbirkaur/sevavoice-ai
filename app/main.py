@@ -1,4 +1,4 @@
-import os, json, asyncio, time, base64
+import os, asyncio, time, base64
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -13,7 +13,9 @@ load_dotenv()
 BASE = Path(__file__).resolve().parent.parent
 MODEL = os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live")
 VOICE = os.getenv("GEMINI_VOICE", "Aoede")
-app = FastAPI(title="SevaVoice AI", version="1.0.0")
+GCP_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT")
+GCP_LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION", "asia-south1")
+app = FastAPI(title="SevaVoice AI", version="1.1.0")
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 @app.on_event("startup")
@@ -23,7 +25,8 @@ def startup(): init_db()
 def home(): return HTMLResponse((BASE / "static" / "index.html").read_text(encoding="utf-8"))
 
 @app.get("/api/health")
-def health(): return {"ok": True, "api_key_configured": bool(os.getenv("GEMINI_API_KEY")), "model": MODEL}
+def health():
+    return {"ok": True, "vertex_ai_configured": bool(GCP_PROJECT and GCP_LOCATION), "project": GCP_PROJECT, "location": GCP_LOCATION, "model": MODEL}
 
 @app.get("/api/metrics")
 def metrics():
@@ -52,11 +55,10 @@ VOICE: Keep answers short (usually 1–2 sentences), empathetic and clear. Handl
 @app.websocket("/ws/live")
 async def live_socket(ws: WebSocket):
     await ws.accept()
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        await ws.send_json({"type":"error", "message":"GEMINI_API_KEY is missing. Add it to .env and restart the server."})
+    if not GCP_PROJECT:
+        await ws.send_json({"type":"error", "message":"GOOGLE_CLOUD_PROJECT is missing. Configure Vertex AI project settings."})
         await ws.close(); return
-    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+    client = genai.Client(vertexai=True, project=GCP_PROJECT, location=GCP_LOCATION, http_options=types.HttpOptions(api_version="v1beta1"))
     tool = types.Tool(function_declarations=[types.FunctionDeclaration(**f) for f in FUNCTIONS])
     config = types.LiveConnectConfig(
         response_modalities=["AUDIO"],
@@ -64,7 +66,6 @@ async def live_socket(ws: WebSocket):
         tools=[tool],
         speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE)))
     )
-    started = time.perf_counter()
     try:
         async with client.aio.live.connect(model=MODEL, config=config) as session:
             await ws.send_json({"type":"status", "state":"connected", "model":MODEL})
