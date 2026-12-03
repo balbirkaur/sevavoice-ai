@@ -1,5 +1,20 @@
+from datetime import datetime, timedelta, timezone
+
 from .db import available_slots, create_booking, create_handoff
 from .knowledge import retrieve
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def check_date(value):
+    """Return an error dict if `value` is not a real, non-past YYYY-MM-DD date, else None."""
+    try:
+        day = datetime.strptime(str(value), "%Y-%m-%d").date()
+    except ValueError:
+        return {"success": False, "error": "Date must be a real calendar date in YYYY-MM-DD format. Ask the caller to confirm the date."}
+    if day < datetime.now(IST).date():
+        return {"success": False, "error": "That date is in the past. Ask the caller for a future date."}
+    return None
 
 FUNCTIONS = [
     {"name": "search_clinic_knowledge", "description": "Retrieve grounded clinic policy, services, fees, location or hours from the clinic knowledge base. Use this before answering factual clinic questions.", "parameters": {"type": "OBJECT", "properties": {"query": {"type": "STRING", "description": "Customer's question or topic"}}, "required": ["query"]}},
@@ -10,7 +25,12 @@ FUNCTIONS = [
 
 def dispatch(name, args):
     if name == "search_clinic_knowledge": return {"knowledge": retrieve(args.get("query", ""))}
-    if name == "get_available_slots": return {"date": args["date"], "available_slots": available_slots(args["date"])}
-    if name == "book_appointment": return create_booking(args["patient_name"], args["service"], args["date"], args["slot"])
-    if name == "create_human_handoff": return create_handoff(args["reason"], args["summary"], args["priority"])
+    if name == "get_available_slots":
+        return check_date(args.get("date")) or {"date": args["date"], "available_slots": available_slots(args["date"])}
+    if name == "book_appointment":
+        missing = [k for k in ("patient_name", "service", "date", "slot") if not args.get(k)]
+        if missing: return {"success": False, "error": f"Missing: {', '.join(missing)}. Ask the caller for it."}
+        return check_date(args["date"]) or create_booking(args["patient_name"], args["service"], args["date"], args["slot"])
+    if name == "create_human_handoff":
+        return create_handoff(args.get("reason", "Unspecified"), args.get("summary", ""), args.get("priority", "NORMAL"))
     return {"success": False, "error": "Unknown function"}
